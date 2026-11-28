@@ -2,11 +2,12 @@
 
 namespace App\Http\Requests\Onboarding;
 
+use App\Enum\Days\WeekDay;
 use App\Enum\ProfileTypes;
 use App\Http\Requests\ApiFormRequest;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OnboardingCompanyStoreRequest extends ApiFormRequest
 {
@@ -42,6 +43,7 @@ class OnboardingCompanyStoreRequest extends ApiFormRequest
     public function authorize(): bool
     {
         $user = $this->user();
+
         if ($user->profile_type !== ProfileTypes::COMPANY) return false;
 
         abort_if($user->onboarding_completed_at !== null, 409, 'O cadastro já foi concluído.');
@@ -100,6 +102,34 @@ class OnboardingCompanyStoreRequest extends ApiFormRequest
                 'nullable',
                 'email',
                 'max:255'
+            ],
+
+            'opening_hours' => [
+                'required',
+                'array',
+                'min:1'
+            ],
+
+            'opening_hours.*' => [
+                'required',
+                'array:opening_day,scheduled_time_start,scheduled_time_end'
+            ],
+
+            'opening_hours.*.opening_day' => [
+                'required',
+                Rule::enum(WeekDay::class),
+                'distinct'
+            ],
+
+            'opening_hours.*.scheduled_time_start' => [
+                'required',
+                'date_format:H:i'
+            ],
+
+            'opening_hours.*.scheduled_time_end' => [
+                'required',
+                'date_format:H:i',
+                'after:opening_hours.*.scheduled_time_start'
             ],
         ];
     }

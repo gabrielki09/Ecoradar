@@ -49,4 +49,9 @@ class Company extends Model
         return $this->hasMany(CollectionPoint::class, 'responsible_operator_id', 'id')
             ->where('responsible_operator_type', 'company');
     }
+
+    public function openingHours(): HasMany
+    {
+        return $this->hasMany(CompanyOpeningHour::class);
+    }
 }

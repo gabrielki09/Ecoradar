@@ -50,6 +50,14 @@
                 greedy
                 @submit.prevent="submit"
             >
+                <q-input
+                    :model-value="cpfCnpjMask(profileDocument)"
+                    label="CPF"
+                    outlined
+                    readonly
+                    class="rounded-3xl bg-white"
+                />
+
                 <div
                     v-if="pageError"
                     role="alert"
@@ -251,6 +259,15 @@
                     </p>
                 </section>
 
+                <section class="rounded-3xl border border-line bg-white p-5 shadow-eco sm:p-7">
+                    <ProviderHoursEditor
+                        v-model="hours"
+                        :errors="errors"
+                        :disable="submitting"
+                        @remove="removeHour"
+                    />
+                </section>
+
                 <section
                     class="rounded-3xl border border-[#d5e4dc] bg-eco-50 p-5 sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-6"
                 >
@@ -298,14 +315,22 @@ import axios from "axios";
 import { collectorProfileService } from "../services/collector-profile.service";
 import type { WasteCategoryOption } from "../types/collector-profile.types";
 import CitySelect from "@/components/CitySelect.vue";
+import cpfCnpjMask from "@/helpers/document/maskDocument";
 import { scrollToFirstError } from "@/helpers/pages/scrollToFirstError";
 import { readFormError } from "@/modules/auth/utils/form-errors";
+import ProviderHoursEditor from "../components/ProviderHoursEditor.vue";
+import { displayOpeningHours, openingHourErrorField, openingHoursMatch, validateOpeningHours, type ProviderOpeningHour } from "../types/provider-hours.types";
 
 const loading = ref(true);
 const submitting = ref(false);
 const ready = ref(false);
-const previous = { cities: [] as number[], categories: [] as number[] };
-const fieldOrder = ["service_description", "cities", "waste_category"];
+const profileDocument = ref("");
+const previous = {
+    cities: [] as number[],
+    categories: [] as number[],
+    hours: [] as ProviderOpeningHour[],
+};
+const fieldOrder = ["service_description", "cities", "waste_category", "opening_hours"];
 const pageError = ref("");
 const successMessage = ref("");
 const categories = ref<WasteCategoryOption[]>([]);
@@ -314,7 +339,14 @@ const form = reactive<{ service_description: string; cities: number[]; waste_cat
     cities: [],
     waste_category: [],
 });
-const errors = reactive({ service_description: "", cities: "", waste_category: "" });
+const hours = ref<ProviderOpeningHour[]>([]);
+const deletedHourIds = ref<number[]>([]);
+const errors = reactive<{
+    service_description: string;
+    cities: string;
+    waste_category: string;
+    [key: string]: string;
+}>({ service_description: "", cities: "", waste_category: "" });
 
 const descriptionRules = [
     (value: string) => Boolean(value.trim()) || "Descreva o serviço de coleta.",
@@ -344,22 +376,33 @@ function toggleCategory(id: number) {
     errors.waste_category = "";
 }
 
+function removeHour(hour: ProviderOpeningHour) {
+    if (hour.id && !deletedHourIds.value.includes(hour.id)) {
+        deletedHourIds.value.push(hour.id);
+    }
+}
+
 async function submit() {
     if (submitting.value) {
         return;
+    }
+    for (const key of Object.keys(errors)) {
+        delete errors[key];
     }
     errors.service_description = form.service_description.trim()
         ? ""
         : "Descreva o serviço de coleta.";
     errors.cities = form.cities.length ? "" : "Selecione pelo menos uma cidade atendida.";
     errors.waste_category = form.waste_category.length ? "" : "Selecione pelo menos uma categoria.";
-    if (errors.service_description || errors.cities || errors.waste_category) {
-        await scrollToFirstError(fieldOrder, errors);
+    validateOpeningHours(hours.value, errors, false, false);
+    if (Object.values(errors).some(Boolean)) {
+        await scrollToFirstError([...fieldOrder, ...Object.keys(errors)], errors);
         return;
     }
     submitting.value = true;
     pageError.value = "";
     successMessage.value = "";
+    let submittedHourIndexes: Array<number | null> = [];
     try {
         const cities = [...new Set(form.cities)];
         const categories = [...new Set(form.waste_category)];
@@ -371,13 +414,43 @@ async function submit() {
             ...previous.categories.filter(id => !categories.includes(id)).map(waste_category_id => ({ waste_category_id, delete: true })),
             ...categories.filter(id => !previous.categories.includes(id)).map(waste_category_id => ({ waste_category_id, delete: false })),
         ];
+        const previousHours = new Map(previous.hours.map(hour => [hour.id, hour]));
+        const changedHours = hours.value.flatMap((hour, index) => {
+            const old = previousHours.get(hour.id);
+            const changed = !old || old.scheduled_time_start !== hour.scheduled_time_start ||
+                old.scheduled_time_end !== hour.scheduled_time_end;
+            return changed ? [{ hour, index }] : [];
+        });
+        submittedHourIndexes = [
+            ...deletedHourIds.value.map(() => null),
+            ...changedHours.map(({ index }) => index),
+        ];
+        const hourChanges = [
+            ...deletedHourIds.value.map(opening_day_id => ({ opening_day_id, delete: true as const })),
+            ...changedHours.map(({ hour }) => ({
+                ...(hour.id ? { opening_day_id: hour.id } : { opening_day: hour.opening_day! }),
+                scheduled_time_start: hour.scheduled_time_start,
+                scheduled_time_end: hour.scheduled_time_end,
+            })),
+        ];
         await collectorProfileService.update({
             service_description: form.service_description.trim(),
             ...(cityChanges.length ? { cities: cityChanges } : {}),
             ...(categoryChanges.length ? { waste_categories: categoryChanges } : {}),
+            ...(hourChanges.length ? { opening_hours: hourChanges } : {}),
         });
+        const updatedProfile = await collectorProfileService.getProfile();
         previous.cities = cities;
         previous.categories = categories;
+
+        if (hourChanges.length && !openingHoursMatch(hours.value, updatedProfile.opening_hours)) {
+            pageError.value = "A API não confirmou os horários de atendimento. Confira a configuração antes de tentar novamente.";
+            return;
+        }
+
+        hours.value = displayOpeningHours(updatedProfile.opening_hours ?? []);
+        previous.hours = hours.value.map(hour => ({ ...hour }));
+        deletedHourIds.value = [];
         successMessage.value = "Configuração atualizada com sucesso.";
     } catch (error) {
         const parsed = readFormError(error, "Não foi possível atualizar o perfil de coleta.");
@@ -385,8 +458,13 @@ async function submit() {
         errors.cities = parsed.fields.cities ?? parsed.fields["cities.0"] ?? "";
         errors.waste_category =
             parsed.fields.waste_categories ?? Object.entries(parsed.fields).find(([key]) => key.startsWith("waste_categories."))?.[1] ?? "";
+        for (const [key, value] of Object.entries(parsed.fields)) {
+            if (key.startsWith("opening_hours")) {
+                errors[openingHourErrorField(key, submittedHourIndexes)] = value;
+            }
+        }
         pageError.value = parsed.message;
-        await scrollToFirstError(fieldOrder, errors);
+        await scrollToFirstError([...fieldOrder, ...Object.keys(errors)], errors);
     } finally {
         submitting.value = false;
     }
@@ -401,11 +479,15 @@ async function load() {
             collectorProfileService.getProfile(),
         ]);
         categories.value = catalog;
+        profileDocument.value = profile.document;
         form.service_description = profile.service_description ?? "";
         previous.cities = profile.cities.map(city => city.city_id);
         previous.categories = profile.waste_categories.map(category => category.waste_category_id);
         form.cities = [...previous.cities];
         form.waste_category = [...previous.categories];
+        hours.value = displayOpeningHours(profile.opening_hours ?? []);
+        previous.hours = hours.value.map(hour => ({ ...hour }));
+        deletedHourIds.value = [];
         ready.value = true;
     } catch (error) {
         const status = axios.isAxiosError(error) ? error.response?.status : undefined;

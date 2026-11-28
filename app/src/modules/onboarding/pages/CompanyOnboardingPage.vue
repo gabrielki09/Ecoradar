@@ -137,6 +137,13 @@
                 />
             </div>
 
+            <ProviderHoursEditor
+                v-model="form.opening_hours"
+                :errors="errors"
+                :disable="loading"
+                :allow-repeated-days="false"
+            />
+
             <button
                 type="submit"
                 :disabled="loading"
@@ -171,8 +178,12 @@ import { scrollToFirstError } from "@/helpers/pages/scrollToFirstError";
 import { companyLookupService } from "../services/company-lookup.service.js";
 import { useCepAutocomplete } from "@/composables/useCepAutocomplete";
 import { cepDigits, formatCep } from "@/utils/cep";
+import ProviderHoursEditor from "@/modules/collector-profile/components/ProviderHoursEditor.vue";
+import { openingHourErrorField, validateOpeningHours, type ProviderOpeningHour } from "@/modules/collector-profile/types/provider-hours.types";
 
-type CompanyForm = Record<keyof CompanyOnboardingPayload, string>;
+type CompanyForm = Record<Exclude<keyof CompanyOnboardingPayload, "opening_hours">, string> & {
+    opening_hours: ProviderOpeningHour[];
+};
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -188,10 +199,11 @@ const form = reactive<CompanyForm>({
     neighborhood: "",
     address: "",
     contact_email: "",
+    opening_hours: [],
 });
 const handleAutocompleteCEP = useCepAutocomplete(form);
 
-const errors = reactive<CompanyForm>({
+const errors = reactive<Record<string, string> & Record<Exclude<keyof CompanyForm, "opening_hours">, string>>({
     company_name: "",
     document: "",
     responsible: "",
@@ -201,7 +213,7 @@ const errors = reactive<CompanyForm>({
     contact_email: "",
 });
 
-const fieldOrder: Array<keyof CompanyForm> = [
+const fieldOrder: Array<Exclude<keyof CompanyForm, "opening_hours">> = [
     "company_name",
     "document",
     "responsible",
@@ -233,6 +245,7 @@ const cepRules = [
 ];
 
 function clearErrors() {
+    for (const key of Object.keys(errors)) delete errors[key];
     for (const field of fieldOrder) errors[field] = "";
 }
 
@@ -241,6 +254,10 @@ async function completeOnboarding() {
     formError.value = "";
     successMessage.value = "";
     clearErrors();
+    if (!validateOpeningHours(form.opening_hours, errors, true)) {
+        await scrollToFirstError(Object.keys(errors), errors);
+        return;
+    }
 
     loading.value = true;
     const optional = (value: string) => value.trim() || null;
@@ -254,6 +271,11 @@ async function completeOnboarding() {
             neighborhood: optional(form.neighborhood),
             address: optional(form.address),
             contact_email: optional(form.contact_email),
+            opening_hours: form.opening_hours.map(hour => ({
+                opening_day: hour.opening_day!,
+                scheduled_time_start: hour.scheduled_time_start,
+                scheduled_time_end: hour.scheduled_time_end,
+            })),
         });
         successMessage.value = "Empresa cadastrada com sucesso. Preparando sua área…";
         await authStore.refreshCurrentUser();
@@ -279,14 +301,16 @@ async function completeOnboarding() {
         }
 
         const parsed = readFormError(error, "Não foi possível concluir o cadastro da empresa.");
-        for (const field of fieldOrder) errors[field] = parsed.fields[field] ?? "";
+        for (const [key, value] of Object.entries(parsed.fields)) {
+            errors[openingHourErrorField(key)] = value;
+        }
         formError.value =
             status === 403
                 ? "Esta conta não possui permissão para cadastrar uma empresa."
                 : parsed.message;
 
         if (status === 422) {
-            await scrollToFirstError(fieldOrder, errors);
+            await scrollToFirstError([...fieldOrder, ...Object.keys(errors)], errors);
         }
     } finally {
         loading.value = false;
