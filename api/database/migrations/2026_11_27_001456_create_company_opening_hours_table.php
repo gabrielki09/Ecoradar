@@ -13,6 +13,16 @@ return new class extends Migration
     {
         Schema::create('company_opening_hours', function (Blueprint $table) {
             $table->id();
+
+            $table->foreignId('company_id')
+                ->constrained()
+                ->cascadeOnDelete();
+
+            $table->unsignedTinyInteger('opening_day');
+            $table->time('scheduled_time_start')->nullable();
+            $table->time('scheduled_time_end')->nullable();
+
+            $table->softDeletes();
             $table->timestamps();
         });
     }

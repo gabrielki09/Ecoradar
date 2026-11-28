@@ -18,9 +18,10 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
 
+            $table->unsignedTinyInteger('opening_day');
             $table->time('scheduled_time_start')->nullable();
             $table->time('scheduled_time_end')->nullable();
-
+            $table->softDeletes();
             $table->timestamps();
         });
     }

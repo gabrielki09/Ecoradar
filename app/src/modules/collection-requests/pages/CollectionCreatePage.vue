@@ -65,10 +65,22 @@
                     :error-message="errors.address"
                 />
 
-                <section class="space-y-3">
+                <section
+                    class="space-y-3"
+                    data-error-field="hours"
+                    tabindex="-1"
+                >
                     <h2 class="text-xl font-bold text-eco-900">
                         Agendamento da coleta
                     </h2>
+
+                    <p
+                        v-if="errors.hours"
+                        role="alert"
+                        class="text-negative"
+                    >
+                        {{ errors.hours }}
+                    </p>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <q-select
@@ -238,7 +250,7 @@ import { collectionService } from "../service";
 import { useCollectionStore } from "../store";
 import { quantityUnitOptions, type QuantityUnit } from "../types";
 
-const timeFormat = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const timeFormat = /^((?:[01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/;
 const dayOptions = dayLabels.map((label, value) => ({
     label,
     value,
@@ -280,6 +292,15 @@ function addItem() {
     form.items.push(newItem());
 }
 
+function timeInSeconds(value: string): number | null {
+    const match = timeFormat.exec(value);
+    if (!match) {
+        return null;
+    }
+
+    return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3] ?? 0);
+}
+
 async function loadCategories() {
     catalogLoading.value = true;
     catalogError.value = "";
@@ -303,14 +324,15 @@ function validateSchedule() {
         errors.scheduled_day = "Selecione um dia da semana para a coleta.";
     }
 
-    const validStart = timeFormat.test(scheduled_time_start);
-    if (!validStart) {
+    const start = timeInSeconds(scheduled_time_start);
+    const end = timeInSeconds(scheduled_time_end);
+    if (start === null) {
         errors.scheduled_time_start = "Informe um horário inicial válido.";
     }
 
-    if (!timeFormat.test(scheduled_time_end)) {
+    if (end === null) {
         errors.scheduled_time_end = "Informe um horário final válido.";
-    } else if (validStart && scheduled_time_end <= scheduled_time_start) {
+    } else if (start !== null && end <= start) {
         errors.scheduled_time_end = "O horário final deve ser posterior ao inicial.";
     }
 }
@@ -378,8 +400,12 @@ async function submit() {
         return;
     } catch (cause) {
         const parsed = readFormError(cause, "Não foi possível criar a solicitação.");
-        Object.assign(errors, parsed.fields);
-        message.value = parsed.message;
+        for (const [key, value] of Object.entries(parsed.fields)) {
+            const scheduleField = /^hours\.0\.(scheduled_day|scheduled_time_start|scheduled_time_end)$/.exec(key);
+            const field = scheduleField?.[1] ?? (key.startsWith("hours.") ? "hours" : key);
+            errors[field] = value;
+        }
+        message.value = errors.hours ? "" : parsed.message;
     } finally {
         sending.value = false;
     }

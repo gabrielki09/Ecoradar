@@ -16,6 +16,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Illuminate\Validation\ValidationException;
 
 class CollectionRequestService
 {
@@ -176,6 +177,29 @@ class CollectionRequestService
         ];
     }
 
+    private function validateScheduleHour(
+        CollectionRequest $request,
+        CollectorProfile|Company $provider
+    ): void {
+        $openingHours = $provider->openingHours()->whereIsNull('deleted_at')->get();
+        $requestHours = $request->hours()->whereIsNull('deleted_at')->get();
+
+        foreach ($requestHours as $requestHour) {
+            $day = (int) $requestHour->scheduled_day;
+            $start = $requestHour->scheduled_time_start;
+            $end = $requestHour->scheduled_time_end;
+
+            $fitsOpeningHours = $openingHours->contains(
+                fn($openingHour) =>
+                    (int) $openingHour->opening_day === $day
+                    && $openingHour->scheduled_time_start = $start
+                    && $openingHour->scheduled_time_end = $end
+            );
+
+            if (!$fitsOpeningHours) throw ValidationException::withMessages(['hours' => "O horário das {$start} às {$end}, no dia {$day}, está fora do expediente do prestador."]);
+        }
+    }
+
     private function acceptanceBlockReason(
         CollectionRequest $request,
         CollectorProfile|Company $provider
@@ -201,20 +225,6 @@ class CollectionRequestService
         );
 
         if ($unsupportedCategoryIds !== []) return 'Este prestador não atende todas as categorias da solicitação.';
-
-
-        $provider->coll
-
-        $requestHours = $request->hours()
-            ->where('scheduled_time_start')
-            ->all();
-
-        $unsupportedHours = array_diff(
-
-        );
-        /*
-        */
-
 
         return null;
     }
@@ -250,6 +260,8 @@ class CollectionRequestService
             if ($request->status === CollectionRequestStatus::CANCELLED) throw new ConflictHttpException('Este pedido já está cancelado');
 
             if ($request->status !== CollectionRequestStatus::OPEN) throw new ConflictHttpException('Este pedido não está mais disponível.');
+
+            $this->validateScheduleHour($request, $provider);
 
             $reason = $this->acceptanceBlockReason($request, $provider);
             if ($reason !== null) throw new ConflictHttpException($reason);

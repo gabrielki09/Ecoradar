@@ -30,7 +30,10 @@ class CollectionOpeningHourStoreRequest extends ApiFormRequest
                 'min:1'
             ],
 
-            'opening_hours.*' => ['required', 'array:opening_day,opens_at,closes_at'],
+            'opening_hours.*' => [
+                'required',
+                'array:opening_day,opens_at,closes_at'
+            ],
 
             'opening_hours.*.opening_day' => [
                 'required',

@@ -5,6 +5,7 @@ namespace App\Services\Onboarding;
 use App\Enum\ProfileTypes;
 use App\Models\Company\Company;
 use App\Models\User;
+use App\Repositories\Interface\Company\CompanyOpeningHourInterface;
 use App\Repositories\Interface\CompanyUser\CompanyUserInterface;
 use App\Repositories\Interface\Onboarding\OnboardingCompanyInterface;
 use App\Repositories\Interface\UserInterface;
@@ -15,6 +16,7 @@ class OnboardingCompanyService
     public function __construct(
         protected OnboardingCompanyInterface $onboardingCompanyRepository,
         protected CompanyUserInterface $companyUserRepository,
+        protected CompanyOpeningHourInterface $companyOpeningHourRepository,
         protected UserInterface $userRepository
     ){}
 
@@ -43,6 +45,15 @@ class OnboardingCompanyService
                 'company_id' => $company->id,
                 'role' => 'responsible'
             ]);
+
+            foreach ($data['opening_hours'] as $openingHour) {
+                $this->companyOpeningHourRepository->create([
+                    'company_id' => $company->id,
+                    'opening_day' => $openingHour['opening_day'],
+                    'scheduled_time_start' => $openingHour['scheduled_time_start'],
+                    'scheduled_time_end' => $openingHour['scheduled_time_end'],
+                ]);
+            }
 
             $this->userRepository->update($lockedUser, [
                 'onboarding_completed_at' => now()

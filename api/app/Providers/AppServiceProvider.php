@@ -11,7 +11,10 @@ use App\Repositories\Eloquent\Collection\CollectionRequestItemEloquent;
 use App\Repositories\Eloquent\Collection\CollectionScheduleEloquent;
 use App\Repositories\Eloquent\Collection\RewardEntryEloquent;
 use App\Repositories\Eloquent\Collector\CollectorProfileCityEloquent;
+use App\Repositories\Eloquent\Collector\CollectorProfileOpeningHourEloquent;
 use App\Repositories\Eloquent\Collector\CollectorProfileWasteCategoryEloquent;
+use App\Repositories\Eloquent\Company\CompanyEloquent;
+use App\Repositories\Eloquent\Company\CompanyOpeningHourEloquent;
 use App\Repositories\Eloquent\CompanyUser\CompanyUserEloquent;
 use App\Repositories\Eloquent\General\CityEloquent;
 use App\Repositories\Eloquent\Onboarding\OnboardingCollectorProfileEloquent;
@@ -27,7 +30,10 @@ use App\Repositories\Interface\Collection\CollectionRequestInterface;
 use App\Repositories\Interface\Collection\CollectionRequestItemInterface;
 use App\Repositories\Interface\Collection\CollectionScheduleInterface;
 use App\Repositories\Interface\Collection\RewardEntryInterface;
+use App\Repositories\Interface\Collector\CollectorProfileOpeningHourInterface;
 use App\Repositories\Interface\Collector\CollectorProfileWasteCategoryInterface;
+use App\Repositories\Interface\Company\CompanyInterface;
+use App\Repositories\Interface\Company\CompanyOpeningHourInterface;
 use App\Repositories\Interface\CompanyUser\CompanyUserInterface;
 use App\Repositories\Interface\General\CityInterface;
 use App\Repositories\Interface\Onboarding\OnboardingCollectorProfileInterface;
@@ -59,6 +65,16 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            CompanyOpeningHourInterface::class,
+            CompanyOpeningHourEloquent::class
+        );
+
+        $this->app->bind(
+            CompanyInterface::class,
+            CompanyEloquent::class
+        );
+
+        $this->app->bind(
             OnboardingCollectorProfileInterface::class,
             OnboardingCollectorProfileEloquent::class
         );
@@ -71,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             CollectorProfileCityInterface::class,
             CollectorProfileCityEloquent::class
+        );
+
+        $this->app->bind(
+            CollectorProfileOpeningHourInterface::class,
+            CollectorProfileOpeningHourEloquent::class
         );
 
         $this->app->bind(
@@ -88,7 +109,10 @@ class AppServiceProvider extends ServiceProvider
             CollectionHistoryEloquent::class
         );
 
-        $this->app->bind(RewardEntryInterface::class, RewardEntryEloquent::class);
+        $this->app->bind(
+            RewardEntryInterface::class,
+            RewardEntryEloquent::class
+        );
 
         $this->app->bind(
             CollectionPointInterface::class,

@@ -24,16 +24,16 @@ class CollectorProfileService
             parameters: [
                 'user_id' => $id
             ],
-            relationships: ['cities', 'wasteCategories']
+            relationships: ['cities', 'wasteCategories', 'openingHours']
         );
     }
 
     public function update(array $data, int $collectorProfileId)
     {
         return DB::transaction(function() use ($data, $collectorProfileId) {
-            $collectorProfile = $this->collectorProfileRepository->findByUpdate(
-                $collectorProfileId
-            );
+
+            /** @var \App\Models\Collector\CollectorProfile $ */
+            $lockedCollectorProfile = $this->collectorProfileRepository->findByUpdate($collectorProfileId);
 
             if (isset($data['cities']))
             {
@@ -42,19 +42,18 @@ class CollectorProfileService
 
                     if ($city['delete'] ?? false)
                     {
-                        $collectorProfile->cities()
+                        $lockedCollectorProfile->cities()
                             ->where('city_id', $cityId)
                             ->delete();
 
                         continue;
                     }
 
-                    $link = $collectorProfile->cities()
+                    $link = $lockedCollectorProfile->cities()
                         ->withTrashed()
                         ->firstOrCreate(['city_id' => $cityId]);
-                    if ($link->trashed()) {
-                        $link->restore();
-                    }
+
+                    if ($link->trashed()) $link->restore();
                 }
             }
 
@@ -65,25 +64,64 @@ class CollectorProfileService
 
                     if ($wasteCategory['delete'] ?? false)
                     {
-                        $collectorProfile->wasteCategories()
+                        $lockedCollectorProfile->wasteCategories()
                             ->where('waste_category_id', $wasteCategoryId)
                             ->delete();
 
                         continue;
                     }
 
-                    $link = $collectorProfile->wasteCategories()
+                    $link = $lockedCollectorProfile->wasteCategories()
                         ->withTrashed()
                         ->firstOrCreate(['waste_category_id' => $wasteCategoryId]);
-                    if ($link->trashed()) {
-                        $link->restore();
-                    }
+
+                    if ($link->trashed()) $link->restore();
                 }
             }
 
-            if (array_key_exists('service_description', $data)) $this->collectorProfileRepository->update($collectorProfile, ['service_description' => $data['service_description']]);
+            foreach ($data['opening_hours'] ?? [] as $openingHour) {
+                if ($openingHour['delete'] ?? false)
+                {
+                    $lockedCollectorProfile->openingHours()
+                        ->where('id', $openingHour['opening_day_id'])
+                        ->delete();
 
-            return $collectorProfile->load(['cities', 'wasteCategories']);
+                    continue;
+                }
+
+                if (!isset($openingHour['delete']) && !$openingHour['delete'])
+                {
+                    $hours = [
+                        'scheduled_time_start' => $openingHour['scheduled_time_start'],
+                        'scheduled_time_end' => $openingHour['scheduled_time_end'],
+                    ];
+
+                    if (!isset($openingHour['opening_day_id']))
+                    {
+                        $lockedCollectorProfile->openingHours()
+                            ->create([
+                                'opening_day' => $openingHour['opening_day'],
+                                ...$hours
+                            ]);
+
+                        continue;
+                    }
+
+                    $link = $lockedCollectorProfile->openingHours()
+                        ->withTrashed()
+                        ->findOrFail($openingHour['opening_day_id']);
+
+                    $link->fill($hours);
+
+                    $link->trashed()
+                        ? $link->restore()
+                        : $link->save();
+                }
+            }
+
+            if (array_key_exists('service_description', $data)) $lockedCollectorProfile->service_description = $data['service_description'];
+
+            return $lockedCollectorProfile->refresh()->load(['cities', 'wasteCategories', 'openingHours']);
         });
     }
 

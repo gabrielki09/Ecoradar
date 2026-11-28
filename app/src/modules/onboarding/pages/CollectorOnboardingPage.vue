@@ -158,6 +158,13 @@
                 </p>
             </section>
 
+            <ProviderHoursEditor
+                v-model="form.opening_hours"
+                :errors="errors"
+                :disable="loading"
+                :allow-repeated-days="false"
+            />
+
             <q-btn
                 v-if="catalogError"
                 flat
@@ -197,12 +204,14 @@ import { readFormError } from "@/modules/auth/utils/form-errors";
 import { collectorProfileService } from "@/modules/collector-profile/services/collector-profile.service";
 import type { WasteCategoryOption } from "@/modules/collector-profile/types/collector-profile.types";
 import CitySelect from "@/components/CitySelect.vue";
+import ProviderHoursEditor from "@/modules/collector-profile/components/ProviderHoursEditor.vue";
+import { openingHourErrorField, validateOpeningHours, type ProviderOpeningHour } from "@/modules/collector-profile/types/provider-hours.types";
 
 const authStore = useAuthStore();
 const router = useRouter();
 const loading = ref(false);
 const catalogError = ref(false);
-const fieldOrder = ["service_description", "cities", "waste_category"];
+const fieldOrder = ["service_description", "cities", "waste_category", "opening_hours"];
 const catalogLoading = ref(true);
 const feedback = ref("");
 const categories = ref<WasteCategoryOption[]>([]);
@@ -210,8 +219,18 @@ const form = reactive({
     service_description: "",
     cities: [] as number[],
     waste_category: [] as number[],
+    opening_hours: [] as ProviderOpeningHour[],
 });
-const errors = reactive({ service_description: "", cities: "", waste_category: "" });
+const errors = reactive<{
+    service_description: string;
+    cities: string;
+    waste_category: string;
+    [key: string]: string;
+}>({
+    service_description: "",
+    cities: "",
+    waste_category: "",
+});
 const descriptionRules = [
     (value: string) => Boolean(value.trim()) || "Descreva o serviço de coleta.",
     (value: string) => value.length <= 500 || "Use no máximo 500 caracteres.",
@@ -245,13 +264,17 @@ async function completeOnboarding() {
         return;
     }
     feedback.value = "";
+    for (const key of Object.keys(errors)) {
+        delete errors[key];
+    }
     errors.service_description = form.service_description.trim()
         ? ""
         : "Descreva o serviço de coleta.";
     errors.cities = form.cities.length ? "" : "Selecione pelo menos uma cidade atendida.";
     errors.waste_category = form.waste_category.length ? "" : "Selecione pelo menos uma categoria.";
-    if (errors.service_description || errors.cities || errors.waste_category) {
-        await scrollToFirstError(fieldOrder, errors);
+    validateOpeningHours(form.opening_hours, errors, true);
+    if (Object.values(errors).some(Boolean)) {
+        await scrollToFirstError([...fieldOrder, ...Object.keys(errors)], errors);
         return;
     }
 
@@ -261,6 +284,11 @@ async function completeOnboarding() {
             service_description: form.service_description.trim(),
             cities: [...new Set(form.cities)],
             waste_category: [...new Set(form.waste_category)],
+            opening_hours: form.opening_hours.map(hour => ({
+                opening_day: hour.opening_day!,
+                scheduled_time_start: hour.scheduled_time_start,
+                scheduled_time_end: hour.scheduled_time_end,
+            })),
         });
         await authStore.refreshCurrentUser();
         await router.replace("/area");
@@ -285,13 +313,18 @@ async function completeOnboarding() {
         errors.cities = parsed.fields.cities ?? parsed.fields["cities.0"] ?? "";
         errors.waste_category =
             parsed.fields.waste_category ?? parsed.fields["waste_category.0"] ?? "";
+        for (const [key, value] of Object.entries(parsed.fields)) {
+            if (key.startsWith("opening_hours")) {
+                errors[openingHourErrorField(key)] = value;
+            }
+        }
         feedback.value =
             status === 403
                 ? "Esta conta não possui permissão para ativar um perfil de coletor."
                 : status === 409
                   ? "Este perfil de coletor já foi ativado."
                   : parsed.message;
-        await scrollToFirstError(fieldOrder, errors);
+        await scrollToFirstError([...fieldOrder, ...Object.keys(errors)], errors);
     } finally {
         loading.value = false;
     }
