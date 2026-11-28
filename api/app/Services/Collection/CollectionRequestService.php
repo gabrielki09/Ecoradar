@@ -11,10 +11,12 @@ use App\Models\User;
 use App\Repositories\Interface\Collection\CollectionHistoryInterface;
 use App\Repositories\Interface\Collection\CollectionRequestInterface;
 use App\Repositories\Interface\Collection\CollectionRequestItemInterface;
+use App\Repositories\Interface\Collection\CollectionScheduleInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Illuminate\Validation\ValidationException;
 
 class CollectionRequestService
 {
@@ -22,6 +24,7 @@ class CollectionRequestService
         protected CollectionRequestInterface $collectionRequestRepository,
         protected CollectionRequestItemInterface $collectionRequestItemRepository,
         protected CollectionHistoryInterface $collectionHistoryRepository,
+        protected CollectionScheduleInterface $collectionScheduleRepository,
         protected RewardPointService $rewardPoints
     ) {}
 
@@ -107,6 +110,14 @@ class CollectionRequestService
                 ]);
             }
 
+            $this->collectionScheduleRepository->create([
+                'collection_request_id' => $collectionRequest->id,
+                'scheduled_day' => $data['scheduled_day'],
+                'scheduled_time_start' => $data['scheduled_time_start'],
+                'scheduled_time_end' => $data['scheduled_time_end'],
+                'observation' => $data['observation'] ?? null
+            ]);
+
             return $collectionRequest->load('items');
         });
     }
@@ -166,6 +177,29 @@ class CollectionRequestService
         ];
     }
 
+    private function validateScheduleHour(
+        CollectionRequest $request,
+        CollectorProfile|Company $provider
+    ): void {
+        $openingHours = $provider->openingHours()->whereIsNull('deleted_at')->get();
+        $requestHours = $request->hours()->whereIsNull('deleted_at')->get();
+
+        foreach ($requestHours as $requestHour) {
+            $day = (int) $requestHour->scheduled_day;
+            $start = $requestHour->scheduled_time_start;
+            $end = $requestHour->scheduled_time_end;
+
+            $fitsOpeningHours = $openingHours->contains(
+                fn($openingHour) =>
+                    (int) $openingHour->opening_day === $day
+                    && $openingHour->scheduled_time_start = $start
+                    && $openingHour->scheduled_time_end = $end
+            );
+
+            if (!$fitsOpeningHours) throw ValidationException::withMessages(['hours' => "O horário das {$start} às {$end}, no dia {$day}, está fora do expediente do prestador."]);
+        }
+    }
+
     private function acceptanceBlockReason(
         CollectionRequest $request,
         CollectorProfile|Company $provider
@@ -190,9 +224,9 @@ class CollectionRequestService
             $providerCategoryIds
         );
 
-        return $unsupportedCategoryIds !== []
-            ? 'Este prestador não atende todas as categorias da solicitação.'
-            : null;
+        if ($unsupportedCategoryIds !== []) return 'Este prestador não atende todas as categorias da solicitação.';
+
+        return null;
     }
 
     public function providerActions(CollectionRequest $request, CollectorProfile|Company $provider): array
@@ -226,6 +260,8 @@ class CollectionRequestService
             if ($request->status === CollectionRequestStatus::CANCELLED) throw new ConflictHttpException('Este pedido já está cancelado');
 
             if ($request->status !== CollectionRequestStatus::OPEN) throw new ConflictHttpException('Este pedido não está mais disponível.');
+
+            $this->validateScheduleHour($request, $provider);
 
             $reason = $this->acceptanceBlockReason($request, $provider);
             if ($reason !== null) throw new ConflictHttpException($reason);

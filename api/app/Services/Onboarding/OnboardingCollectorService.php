@@ -6,6 +6,7 @@ use App\Enum\ProfileTypes;
 use App\Models\Collector\CollectorProfile;
 use App\Models\User;
 use App\Repositories\Eloquent\Collector\CollectorProfileCityEloquent;
+use App\Repositories\Interface\Collector\CollectorProfileOpeningHourInterface;
 use App\Repositories\Interface\Collector\CollectorProfileWasteCategoryInterface;
 use App\Repositories\Interface\Onboarding\OnboardingCollectorProfileInterface;
 use App\Repositories\Interface\UserInterface;
@@ -17,6 +18,7 @@ class OnboardingCollectorService
         protected OnboardingCollectorProfileInterface $onboardingCollectorProfileRepository,
         protected CollectorProfileWasteCategoryInterface $collectorProfileWasteCategoryRepository,
         protected CollectorProfileCityEloquent $collectorProfileCityRepository,
+        protected CollectorProfileOpeningHourInterface $collectorProfileOpeningHourRepository,
         protected UserInterface $userRepository
     ){}
 
@@ -53,6 +55,15 @@ class OnboardingCollectorService
                 $this->collectorProfileWasteCategoryRepository->create([
                     'collector_profile_id' => $collectorProfile->id,
                     'waste_category_id' => $wasteCategory
+                ]);
+            }
+
+            foreach ($data['opening_hours'] as $openingHour) {
+                $this->collectorProfileOpeningHourRepository->create([
+                    'collector_profile_id' => $collectorProfile->id,
+                    'opening_day' => $openingHour['opening_day'],
+                    'scheduled_time_start' => $openingHour['scheduled_time_start'],
+                    'scheduled_time_end' => $openingHour['scheduled_time_end'],
                 ]);
             }
 

@@ -2,10 +2,9 @@
 
 namespace App\Http\Requests\Collector;
 
+use App\Enum\Days\WeekDay;
 use App\Enum\ProfileTypes;
 use App\Http\Requests\ApiFormRequest;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class CollectorProfileStoreRequest extends ApiFormRequest
@@ -62,7 +61,35 @@ class CollectorProfileStoreRequest extends ApiFormRequest
                 'distinct',
                 Rule::exists('waste_categories', 'id')
                     ->where('is_system', true)
-            ]
+            ],
+
+            'opening_hours' => [
+                'required',
+                'array',
+                'min:1'
+            ],
+
+            'opening_hours.*' => [
+                'required',
+                'array:opening_day,scheduled_time_start,scheduled_time_end'
+            ],
+
+            'opening_hours.*.opening_day' => [
+                'required',
+                Rule::enum(WeekDay::class),
+                'distinct'
+            ],
+
+            'opening_hours.*.scheduled_time_start' => [
+                'required',
+                'date_format:H:i'
+            ],
+
+            'opening_hours.*.scheduled_time_end' => [
+                'required',
+                'date_format:H:i',
+                'after:opening_hours.*.scheduled_time_start'
+            ],
         ];
     }
 }

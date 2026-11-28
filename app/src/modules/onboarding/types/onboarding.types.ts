@@ -1,3 +1,9 @@
+import type { ProviderOpeningHour } from '@/modules/collector-profile/types/provider-hours.types';
+
+export type OnboardingOpeningHour = Omit<ProviderOpeningHour, 'id' | 'opening_day'> & {
+    opening_day: number;
+};
+
 export interface CollectorProfile {
     id: number;
     user_id: number;
@@ -7,6 +13,7 @@ export interface CollectorOnboardingPayload {
     service_description: string;
     cities: number[];
     waste_category: number[];
+    opening_hours: OnboardingOpeningHour[];
 }
 
 export interface CollectorOnboardingResponse {
@@ -21,6 +28,7 @@ export interface CompanyOnboardingPayload {
     neighborhood: string | null;
     address: string | null;
     contact_email: string | null;
+    opening_hours: OnboardingOpeningHour[];
 }
 
 export interface Company {

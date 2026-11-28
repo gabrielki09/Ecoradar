@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models\Company;
+
+use App\Casts\Time\TimeCast;
+use App\Enum\Days\WeekDay;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable([
+    'company_id',
+    'opening_day',
+    'scheduled_time_start',
+    'scheduled_time_end'
+])]
+class CompanyOpeningHour extends Model
+{
+    use SoftDeletes;
+
+    protected $casts = [
+        'opening_day' => WeekDay::class,
+        'scheduled_time_start' => TimeCast::class,
+        'scheduled_time_end' => TimeCast::class
+    ];
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+}

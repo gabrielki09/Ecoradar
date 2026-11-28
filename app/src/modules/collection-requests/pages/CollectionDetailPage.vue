@@ -294,9 +294,10 @@ async function execute(type: "accept" | "collected" | "complete" | "cancel", rea
             return;
         }
         const conflict = axios.isAxiosError(cause) && cause.response?.status === 409;
+        const parsed = readFormError(cause, "Não foi possível atualizar a solicitação.");
         $q.notify({
             type: "negative",
-            message: readFormError(cause, "Não foi possível atualizar a solicitação.").message,
+            message: parsed.fields.hours ?? parsed.message,
         });
         if (conflict) {
             store.invalidate();

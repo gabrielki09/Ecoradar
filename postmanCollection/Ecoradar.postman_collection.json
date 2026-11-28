@@ -1,0 +1,1525 @@
+{
+  "info": {
+    "name": "Ecoradar API v1",
+    "_postman_id": "bd093b42-0133-4fe3-8333-1172c79d5ac3",
+    "description": "Collection baseada nas rotas em api/routes/api.php e Requests do projeto. Ajuste base_url, autentique-se e substitua IDs de exemplo. Variáveis company_id devem ser removidas das requisições quando o perfil não for company e a Request proibir ou não exigir esse campo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "company_id",
+      "value": "1"
+    },
+    {
+      "key": "collection_request_id",
+      "value": "1"
+    },
+    {
+      "key": "collection_point_id",
+      "value": "1"
+    },
+    {
+      "key": "waste_category_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Registrar usuário comum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pessoa Exemplo\",\n  \"email\": \"pessoa@example.com\",\n  \"document\": \"52998224725\",\n  \"profile_type\": \"common\",\n  \"password\": \"SenhaForte123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Troque e-mail e CPF por valores únicos. profile_type: common, collector ou company."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar coletor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Coletor Exemplo\",\n  \"email\": \"coletor@example.com\",\n  \"document\": \"52998224725\",\n  \"profile_type\": \"collector\",\n  \"password\": \"SenhaForte123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Troque e-mail e CPF por valores únicos. Depois execute o onboarding do coletor."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar usuário empresa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Responsável Exemplo\",\n  \"email\": \"empresa@example.com\",\n  \"document\": \"52998224725\",\n  \"profile_type\": \"company\",\n  \"password\": \"SenhaForte123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Troque e-mail e CPF por valores únicos. Depois execute o onboarding da empresa."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"pessoa@example.com\",\n  \"password\": \"SenhaForte123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json().data;",
+                  "if (data && data.token) pm.collectionVariables.set('token', data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meus dados",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Geral",
+      "item": [
+        {
+          "name": "Listar cidades",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/general/cities?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "general",
+                "cities"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "IDs de cidades podem ser usados nos exemplos de onboarding e solicitação. Filtros usam filtersV1[índice][field|filterType|filterValue]."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Onboarding",
+      "item": [
+        {
+          "name": "Concluir cadastro do coletor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/onboarding/collector",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "collector"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_description\": \"Coleta de recicláveis na região central.\",\n  \"cities\": [\n    1\n  ],\n  \"waste_category\": [\n    1\n  ],\n  \"opening_hours\": [\n    {\n      \"opening_day\": 1,\n      \"scheduled_time_start\": \"08:00\",\n      \"scheduled_time_end\": \"18:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Exige token de usuário collector ainda sem onboarding. waste_category aceita apenas categorias de sistema; opening_day: 0=domingo a 6=sábado."
+          },
+          "response": []
+        },
+        {
+          "name": "Concluir cadastro da empresa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/onboarding/company",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "onboarding",
+                "company"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_name\": \"Eco Exemplo Ltda\",\n  \"document\": \"11222333000181\",\n  \"responsible\": \"Responsável Exemplo\",\n  \"cep\": \"01001000\",\n  \"neighborhood\": \"Centro\",\n  \"address\": \"Praça da Sé, 1\",\n  \"contact_email\": \"contato@example.com\",\n  \"opening_hours\": [\n    {\n      \"opening_day\": 1,\n      \"scheduled_time_start\": \"08:00\",\n      \"scheduled_time_end\": \"18:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Exige token de usuário company ainda sem onboarding. Troque o CNPJ por um válido e único. Dias: 0 a 6."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Perfis",
+      "item": [
+        {
+          "name": "Ver perfil do coletor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar perfil do coletor",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_description\": \"Coleta de papel e plástico.\",\n  \"cities\": [\n    {\n      \"city_id\": 1,\n      \"delete\": false\n    }\n  ],\n  \"waste_categories\": [\n    {\n      \"waste_category_id\": 1,\n      \"delete\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "cities e waste_categories são listas de objetos com sinalizador delete."
+          },
+          "response": []
+        },
+        {
+          "name": "Ver perfil da empresa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/company-profile/{{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "company-profile",
+                "{{company_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar perfil da empresa",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/company-profile/{{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "company-profile",
+                "{{company_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_name\": \"Eco Exemplo Ltda\",\n  \"responsible\": \"Responsável Exemplo\",\n  \"contact_email\": \"contato@example.com\",\n  \"cep\": \"01001000\",\n  \"neighborhood\": \"Centro\",\n  \"address\": \"Praça da Sé, 1\",\n  \"cities\": [\n    1\n  ],\n  \"waste_categories\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "cities e waste_categories são listas de IDs; ambas são obrigatórias no PUT."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categorias de resíduos",
+      "item": [
+        {
+          "name": "Listar categorias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/waste-categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "waste-categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhar categoria",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/waste-categories/{{waste_category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "waste-categories",
+                "{{waste_category_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Solicitações de coleta",
+      "item": [
+        {
+          "name": "Listar todas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/all?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requer perfil prestador. Filtros em campos privados da solicitação são recusados."
+          },
+          "response": []
+        },
+        {
+          "name": "Minhas coletas como prestador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/for-me?company_id={{company_id}}&page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "for-me"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "company_id é obrigatório para perfil company."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar solicitação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city_id\": 1,\n  \"cep\": \"01001000\",\n  \"neighborhood\": \"Centro\",\n  \"address\": \"Praça da Sé, 1\",\n  \"items\": [\n    {\n      \"waste_category_id\": 1,\n      \"description\": \"Papelão limpo\",\n      \"approximate_quantity\": 5,\n      \"quantity_unit\": \"KG\"\n    }\n  ],\n  \"scheduled_day\": 1,\n  \"scheduled_time_start\": \"09:00\",\n  \"scheduled_time_end\": \"12:00\",\n  \"observation\": \"Retirar na portaria.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requer perfil common. quantity_unit: UN, QDE, L, ML, KG, G, T ou M3. scheduled_day: 0 a 6."
+          },
+          "response": []
+        },
+        {
+          "name": "Minhas solicitações",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/mine?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "mine"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requer perfil common."
+          },
+          "response": []
+        },
+        {
+          "name": "Solicitações disponíveis",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/available?company_id={{company_id}}&page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "available"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requer perfil prestador; company_id obrigatório para empresa."
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhar solicitação",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/{{collection_request_id}}?company_id={{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "{{collection_request_id}}"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                }
+              ]
+            },
+            "description": "company_id é usado pelo perfil company para calcular as ações do prestador."
+          },
+          "response": []
+        },
+        {
+          "name": "Aceitar solicitação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/accept",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "accept"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_request_id\": 1,\n  \"company_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requer prestador compatível. Para coletor individual, remova company_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Marcar como coletada",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/collected",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "collected"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_request_id\": 1,\n  \"company_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Para coletor individual, remova company_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Concluir solicitação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "complete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_request_id\": 1,\n  \"company_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Para coletor individual, remova company_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar solicitação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-requests/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-requests",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"collection_request_id\": 1,\n  \"cancellation_reason\": \"Não preciso mais da retirada.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Requer perfil common e ser dono da solicitação."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pontos de coleta",
+      "item": [
+        {
+          "name": "Listar pontos públicos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/public?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "public"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar pontos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Meus pontos como prestador",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/for-provider?company_id={{company_id}}&page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "for-provider"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "include_trashed",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                },
+                {
+                  "key": "filtersV1[0][field]",
+                  "value": "status",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterType]",
+                  "value": "EQUAL",
+                  "disabled": true
+                },
+                {
+                  "key": "filtersV1[0][filterValue]",
+                  "value": "open",
+                  "disabled": true
+                },
+                {
+                  "key": "relationships[0]",
+                  "value": "items",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Requer prestador; company_id obrigatório para empresa. include_trashed=1 inclui removidos."
+          },
+          "response": []
+        },
+        {
+          "name": "Criar ponto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ponto Eco Centro\",\n  \"cep\": \"01001000\",\n  \"neighborhood\": \"Centro\",\n  \"address\": \"Praça da Sé, 1\",\n  \"guidelines\": \"Entregar materiais limpos e secos.\",\n  \"contact\": \"(11) 99999-9999\",\n  \"latitude\": -23.5505,\n  \"longitude\": -46.6333,\n  \"company_id\": 1,\n  \"opening_hours\": [\n    {\n      \"opening_day\": 1,\n      \"opens_at\": \"08:00\",\n      \"closes_at\": \"18:00\"\n    }\n  ],\n  \"waste_categories\": [\n    {\n      \"waste_category_id\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Para coletor individual, remova company_id. latitude e longitude são opcionais."
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhar ponto",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/{{collection_point_id}}?company_id={{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "{{collection_point_id}}"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "include_trashed",
+                  "value": "0",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar ponto (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/{{collection_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "{{collection_point_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": 1,\n  \"name\": \"Ponto Eco Centro Atualizado\",\n  \"opening_hours\": [\n    {\n      \"opening_day\": 1,\n      \"opens_at\": \"09:00\",\n      \"closes_at\": \"17:00\",\n      \"delete\": false\n    }\n  ],\n  \"waste_categories\": [\n    {\n      \"waste_category_id\": 1,\n      \"delete\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Atualização parcial aceita em PUT e PATCH. Para coletor, remova company_id; delete=true remove o item da lista."
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar ponto (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/{{collection_point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "{{collection_point_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company_id\": 1,\n  \"contact\": \"(11) 98888-8888\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Para coletor individual, remova company_id."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir ponto",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/{{collection_point_id}}?company_id={{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "{{collection_point_id}}"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "include_trashed",
+                  "value": "0",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Recuperar ponto",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collection-points/{{collection_point_id}}/recovery?company_id={{company_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collection-points",
+                "{{collection_point_id}}",
+                "recovery"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}"
+                },
+                {
+                  "key": "include_trashed",
+                  "value": "0",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Use include_trashed=1 se precisar consultar um ponto removido antes da recuperação."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pontos de recompensa",
+      "item": [
+        {
+          "name": "Consultar saldo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reward-points",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reward-points"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Exemplo para perfil common/collector. Para perfil company, habilite company_id na aba Params e informe uma empresa vinculada. Para outros perfis, company_id é proibido."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar histórico",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reward-points/history?page=1&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reward-points",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "company_id",
+                  "value": "{{company_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            },
+            "description": "Exemplo para perfil common/collector. Para perfil company, habilite company_id na aba Params e informe uma empresa vinculada. Para outros perfis, company_id é proibido."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

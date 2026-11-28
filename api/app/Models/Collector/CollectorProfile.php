@@ -37,4 +37,9 @@ class CollectorProfile extends Model
         return $this->hasMany(CollectionPoint::class, 'responsible_operator_id', 'id')
             ->where('responsible_operator_type', 'collector');
     }
+
+    public function openingHours(): HasMany
+    {
+        return $this->hasMany(CollectorProfileOpeningHour::class);
+    }
 }
