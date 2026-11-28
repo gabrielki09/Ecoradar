@@ -24,7 +24,10 @@ class CollectorProfileController extends Controller
         return apiSuccess(
             'Dados do perfil',
             [
-                'collector_profile' => $profile
+                'collector_profile' => [
+                    ...$profile->toArray(),
+                    'document' => $req->user()->document,
+                ]
             ]
         );
     }

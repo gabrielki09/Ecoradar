@@ -36,7 +36,7 @@
                 @submit="save"
             >
                 <q-input
-                    :model-value="form.document"
+                    :model-value="cpfCnpjMask(form.document)"
                     label="CNPJ"
                     outlined
                     readonly
@@ -108,6 +108,7 @@ import { useQuasar } from 'quasar';
 
 import { api } from '@/boot/axios';
 import CitySelect from '@/components/CitySelect.vue';
+import cpfCnpjMask from '@/helpers/document/maskDocument';
 import { scrollToFirstError } from '@/helpers/pages/scrollToFirstError';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import { readFormError } from '@/modules/auth/utils/form-errors';
