@@ -50,6 +50,14 @@
                 greedy
                 @submit.prevent="submit"
             >
+                <q-input
+                    :model-value="cpfCnpjMask(profileDocument)"
+                    label="CPF"
+                    outlined
+                    readonly
+                    class="rounded-3xl bg-white"
+                />
+
                 <div
                     v-if="pageError"
                     role="alert"
@@ -298,12 +306,14 @@ import axios from "axios";
 import { collectorProfileService } from "../services/collector-profile.service";
 import type { WasteCategoryOption } from "../types/collector-profile.types";
 import CitySelect from "@/components/CitySelect.vue";
+import cpfCnpjMask from "@/helpers/document/maskDocument";
 import { scrollToFirstError } from "@/helpers/pages/scrollToFirstError";
 import { readFormError } from "@/modules/auth/utils/form-errors";
 
 const loading = ref(true);
 const submitting = ref(false);
 const ready = ref(false);
+const profileDocument = ref("");
 const previous = { cities: [] as number[], categories: [] as number[] };
 const fieldOrder = ["service_description", "cities", "waste_category"];
 const pageError = ref("");
@@ -401,6 +411,7 @@ async function load() {
             collectorProfileService.getProfile(),
         ]);
         categories.value = catalog;
+        profileDocument.value = profile.document;
         form.service_description = profile.service_description ?? "";
         previous.cities = profile.cities.map(city => city.city_id);
         previous.categories = profile.waste_categories.map(category => category.waste_category_id);

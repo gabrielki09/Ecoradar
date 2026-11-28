@@ -12,6 +12,7 @@ export interface CollectorProfileForm {
 }
 
 export interface CollectorProfileData {
+    document: string;
     service_description: string | null;
     cities: { city_id: number }[];
     waste_categories: { waste_category_id: number }[];
