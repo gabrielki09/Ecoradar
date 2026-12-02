@@ -8,6 +8,7 @@ use App\Enum\ProfileTypes;
 use App\Models\Collector\CollectorProfile;
 use App\Models\Company\Company;
 use App\Models\Company\CompanyUser;
+use App\Models\Mail\UserMailSetting;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -67,5 +68,10 @@ class User extends Authenticatable
     public function collectorProfile(): HasOne
     {
         return $this->hasOne(CollectorProfile::class);
+    }
+
+    public function mailConfig(): HasOne
+    {
+        return $this->hasOne(UserMailSetting::class);
     }
 }
