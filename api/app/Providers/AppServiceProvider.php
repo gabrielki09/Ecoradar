@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Observers\ChangedCollectionRequestStatusObserver;
 use App\Repositories\Eloquent\Collection\CollectionHistoryEloquent;
 use App\Repositories\Eloquent\Collection\CollectionPointEloquent;
 use App\Repositories\Eloquent\Collection\CollectionPointOpeningHourEloquent;
@@ -17,6 +18,8 @@ use App\Repositories\Eloquent\Company\CompanyEloquent;
 use App\Repositories\Eloquent\Company\CompanyOpeningHourEloquent;
 use App\Repositories\Eloquent\CompanyUser\CompanyUserEloquent;
 use App\Repositories\Eloquent\General\CityEloquent;
+use App\Repositories\Eloquent\Mail\MailHistoryEloquent;
+use App\Repositories\Eloquent\Mail\UserMailSettingEloquent;
 use App\Repositories\Eloquent\Onboarding\OnboardingCollectorProfileEloquent;
 use App\Repositories\Eloquent\Onboarding\OnboardingCompanyEloquent;
 use App\Repositories\Eloquent\UserEloquent;
@@ -36,6 +39,8 @@ use App\Repositories\Interface\Company\CompanyInterface;
 use App\Repositories\Interface\Company\CompanyOpeningHourInterface;
 use App\Repositories\Interface\CompanyUser\CompanyUserInterface;
 use App\Repositories\Interface\General\CityInterface;
+use App\Repositories\Interface\Mail\MailHistoryInterface;
+use App\Repositories\Interface\Mail\UserMailSettingInterface;
 use App\Repositories\Interface\Onboarding\OnboardingCollectorProfileInterface;
 use App\Repositories\Interface\Onboarding\OnboardingCompanyInterface;
 use App\Repositories\Interface\UserInterface;
@@ -143,6 +148,16 @@ class AppServiceProvider extends ServiceProvider
             CityInterface::class,
             CityEloquent::class,
         );
+
+        $this->app->bind(
+            UserMailSettingInterface::class,
+            UserMailSettingEloquent::class
+        );
+
+        $this->app->bind(
+            MailHistoryInterface::class,
+            MailHistoryEloquent::class
+        );   
     }
 
     /**
@@ -150,6 +165,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \App\Models\Collection\CollectionRequest::observe(ChangedCollectionRequestStatusObserver::class);
     }
 }

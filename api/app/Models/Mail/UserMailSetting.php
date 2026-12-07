@@ -17,7 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'auto_tls',
     'enable_ssl',
 ])]
+
 #[Hidden(['app_password'])]
+
 class UserMailSetting extends Model
 {
     protected function casts()

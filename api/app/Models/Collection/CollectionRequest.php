@@ -4,6 +4,7 @@ namespace App\Models\Collection;
 
 use App\Enum\CollectionRequest\CollectionRequestStatus;
 use App\Models\Collector\CollectorProfile;
+use App\Models\Company\Company;
 use App\Models\General\City;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -55,9 +56,14 @@ class CollectionRequest extends Model
         return $this->belongsTo(CollectorProfile::class, 'accepted_collector_profile_id');
     }
 
-    public function requester() : BelongsTo
+    public function acceptedCompany(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'requester_user_id')->select(['users.id', 'users.name']);
+        return $this->belongsTo(Company::class, 'accepted_company_id');
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_user_id')->select(['users.id', 'users.name', 'users.email']);
     }
 
     public function history(): HasMany

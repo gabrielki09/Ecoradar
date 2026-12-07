@@ -24,9 +24,8 @@ return new class extends Migration
             $table->string('port', 14)->nullable();
             $table->boolean('auto_tls')->default(true)->nullable();
             $table->boolean('enable_ssl')->default(false)->nullable();
-
-            $table->text('custom_content');
-            
+            $table->text('custom_content')->nullable();
+            $table->softDeletes();
             $table->timestamps();
         });
     }

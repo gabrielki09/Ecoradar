@@ -15,6 +15,7 @@ use App\Repositories\Interface\Collection\CollectionScheduleInterface;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Illuminate\Validation\ValidationException;
 
@@ -181,19 +182,19 @@ class CollectionRequestService
         CollectionRequest $request,
         CollectorProfile|Company $provider
     ): void {
-        $openingHours = $provider->openingHours()->whereIsNull('deleted_at')->get();
-        $requestHours = $request->hours()->whereIsNull('deleted_at')->get();
+        $openingHours = $provider->openingHours()->get();
+        $requestHours = $request->hours()->get();
 
         foreach ($requestHours as $requestHour) {
-            $day = (int) $requestHour->scheduled_day;
+            $day = $requestHour->scheduled_day;
             $start = $requestHour->scheduled_time_start;
             $end = $requestHour->scheduled_time_end;
 
             $fitsOpeningHours = $openingHours->contains(
                 fn($openingHour) =>
-                    (int) $openingHour->opening_day === $day
-                    && $openingHour->scheduled_time_start = $start
-                    && $openingHour->scheduled_time_end = $end
+                    $openingHour->opening_day === $day
+                    && $openingHour->scheduled_time_start <= $start
+                    && $openingHour->scheduled_time_end >= $end
             );
 
             if (!$fitsOpeningHours) throw ValidationException::withMessages(['hours' => "O horário das {$start} às {$end}, no dia {$day}, está fora do expediente do prestador."]);
